@@ -55,58 +55,86 @@ local function HistoryButtonTooltip(RaceID)
 	GameTooltip:Show();
 end
 
+-- Keep the history buttons in expansion order regardless of API race IDs.
+local raceOrder = {
+    ARCHAEOLOGY_RACE_DRUSTVARI,
+    ARCHAEOLOGY_RACE_ZANDALARI,
+    ARCHAEOLOGY_RACE_DEMONIC,
+    ARCHAEOLOGY_RACE_HIGHMOUNTAIN_TAUREN,
+    ARCHAEOLOGY_RACE_HIGHBORNE,
+    ARCHAEOLOGY_RACE_OGRE,
+    ARCHAEOLOGY_RACE_DRAENOR,
+    ARCHAEOLOGY_RACE_ARAKKOA,
+    ARCHAEOLOGY_RACE_MOGU,
+    ARCHAEOLOGY_RACE_PANDAREN,
+    ARCHAEOLOGY_RACE_MANTID,
+    ARCHAEOLOGY_RACE_VRYKUL,
+    ARCHAEOLOGY_RACE_TROLL,
+    ARCHAEOLOGY_RACE_TOLVIR,
+    ARCHAEOLOGY_RACE_ORC,
+    ARCHAEOLOGY_RACE_NERUBIAN,
+    ARCHAEOLOGY_RACE_NIGHTELF,
+    ARCHAEOLOGY_RACE_FOSSIL,
+    ARCHAEOLOGY_RACE_DRAENEI,
+    ARCHAEOLOGY_RACE_DWARF,
+};
+
+local raceButtonsPerRow = 10;
+local numRaceButtons = 0;
+
 local function InitRaceButtons(self)
 	local baseX = 17;
 	local baseY = -19;
-	local currX = baseX;
-	local currY = baseY;
 	local sizeX = 25;
 	local sizeY = 25;
-    local lineBreak = 10;
-    local padding = 2;
+	local padding = 2;
 
-	for i=1, ARCHAEOLOGY_NUM_RACES do
-		if (MinArchRaceConfig[i] ~= nil) then
-			local raceButton = CreateFrame("Button", "MinArchRaceButton" .. i, self);
-			raceButton:SetPoint("TOPLEFT", self, "TOPLEFT", currX, currY);
-			currX = currX + sizeX + padding;
-
-			if (i == 10) then
-				currX = baseX;
-				currY = currY - sizeY - padding;
-                History.frame.grad:SetHeight(60);
-			end
+	numRaceButtons = 0;
+	for _, raceID in ipairs(raceOrder) do
+		local config = MinArchRaceConfig[raceID];
+		if (raceID > 0 and config) then
+			local column = numRaceButtons % raceButtonsPerRow;
+			local row = math.floor(numRaceButtons / raceButtonsPerRow);
+			local x = baseX + column * (sizeX + padding);
+			local y = baseY - row * (sizeY + padding);
+			local raceButton = CreateFrame("Button", "MinArchRaceButton" .. raceID, self);
+			raceButton:SetPoint("TOPLEFT", self, "TOPLEFT", x, y);
 			raceButton:SetSize(sizeX, sizeY);
-			raceButton:SetNormalTexture(MinArchRaceConfig[i].texture);
+			raceButton:SetNormalTexture(config.texture);
 			raceButton:GetNormalTexture():SetTexCoord(0.0234375, 0.5625, 0.078125, 0.625);
 			raceButton:GetNormalTexture():SetSize(sizeX, sizeY);
 
-			raceButton:SetPushedTexture(MinArchRaceConfig[i].texture);
+			raceButton:SetPushedTexture(config.texture);
 			raceButton:GetPushedTexture():SetTexCoord(0.0234375, 0.5625, 0.078125, 0.625);
 			raceButton:GetPushedTexture():SetSize(sizeX, sizeY);
 
-			raceButton:SetHighlightTexture(MinArchRaceConfig[i].texture);
+			raceButton:SetHighlightTexture(config.texture);
 			raceButton:GetHighlightTexture():SetTexCoord(0.0234375, 0.5625, 0.078125, 0.625);
 			raceButton:GetHighlightTexture():SetSize(sizeX, sizeY);
 			raceButton:GetHighlightTexture().alphaMode = "ADD";
 
 			raceButton:SetScript("OnClick", function (self)
-				MinArchOptions['CurrentHistPage'] = i;
+				MinArchOptions['CurrentHistPage'] = raceID;
 				History:DimHistoryButtons();
 				self:SetAlpha(1.0);
-				History:CreateHistoryList(i);
+				History:CreateHistoryList(raceID);
 			end)
 
 			raceButton:SetScript("OnEnter", function ()
-				HistoryButtonTooltip(i)
+				HistoryButtonTooltip(raceID)
 			end)
 
 			raceButton:SetScript("OnLeave", function ()
 				GameTooltip:Hide();
 			end)
 
-			MinArch.raceButtons[i] = raceButton;
+			MinArch.raceButtons[raceID] = raceButton;
+			numRaceButtons = numRaceButtons + 1;
 		end
+	end
+
+	if (numRaceButtons > raceButtonsPerRow) then
+		self.grad:SetHeight(60);
 	end
 end
 
@@ -604,7 +632,7 @@ local function ResizeHistoryWindow(scrollb, scrollc, scrollf, height)
         MinArchHistHeight = 310;
     end
 
-    if (ARCHAEOLOGY_NUM_RACES < 11) then
+    if (numRaceButtons <= raceButtonsPerRow) then
         MinArchHistHeight = MinArchHistHeight - 25;
     end
 
